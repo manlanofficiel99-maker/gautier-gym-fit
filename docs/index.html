@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gautier Gym Fit, salle de sport à Ouaga 2000</title>
+  <meta name="description" content="Musculation, cardio et cours collectifs à Ouaga 2000, avenue Ousmane Sembène. Ouvert dès 5&nbsp;h du lundi au samedi. Tél. 77 32 32 32.">
+  <meta name="theme-color" content="#1c0509">
+  <meta property="og:title" content="Gautier Gym Fit, salle de sport à Ouaga 2000">
+  <meta property="og:description" content="Plus fort qu’hier. Musculation, cardio et cours collectifs, dès 5&nbsp;h du matin.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:image" content="https://manlanofficiel99-maker.github.io/gautier-gym-fit/img/partage.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:url" content="https://manlanofficiel99-maker.github.io/gautier-gym-fit/">
+  <link rel="canonical" href="https://manlanofficiel99-maker.github.io/gautier-gym-fit/">
+  <link rel="icon" href="img/icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icone-180.png">
+  <link rel="preload" href="fonts/sofia-condensed.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+<a class="evite" href="#contenu">Aller au contenu</a>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<header class="tete">
+  <a class="marque" href="#accueil" aria-label="Gautier Gym Fit, accueil"><span class="r">Gautier</span> <span class="b">Gym Fit</span></a>
+  <button class="burger" type="button" aria-expanded="false" aria-controls="menu"><span class="trait" aria-hidden="true"></span><span class="nom">Menu</span></button>
+  <nav id="menu" aria-label="Menu principal">
+    <a href="#musculation">Musculation</a>
+    <a href="#cardio">Cardio</a>
+    <a href="#cours">Cours</a>
+    <a href="#horaires">Horaires</a>
+    <a href="#acces">Accès</a>
+    <a class="btn plein" href="tel:+22677323232">Appeler</a>
+  </nav>
+</header>
+
+<main id="contenu">
+  <section id="accueil" class="scene haute">
+    <div class="fixe">
+      <div class="texte">
+        <h1><span class="ligne"><span>Plus fort</span></span> <span class="ligne"><span>qu’hier.</span></span></h1>
+        <p>Musculation, cardio et cours collectifs à Ouaga 2000, dès 5&nbsp;h du matin.</p>
+        <div class="actions"><a class="btn plein" href="tel:+22677323232">Appeler la salle</a><a class="btn" href="#acces">Venir à la salle</a></div>
+        <p class="etat" data-etat></p>
+      </div>
+      <a class="entrer" href="#musculation"><span>Entrer dans la salle</span><i aria-hidden="true"></i></a>
+    </div>
+  </section>
+
+  <section id="musculation" class="scene">
+    <div class="fixe"><div class="texte">
+      <h2><span class="ligne"><span>Toute la fonte</span></span> <span class="ligne"><span>qu’il faut.</span></span></h2>
+      <p>Poulies, bancs, presses, haltères et disques : de quoi travailler chaque muscle, que ce soit votre première barre ou votre millième.</p>
+    </div></div>
+  </section>
+
+  <section id="cardio" class="scene">
+    <div class="fixe"><div class="texte">
+      <h2><span class="ligne"><span>Courez face</span></span> <span class="ligne"><span>à la ville.</span></span></h2>
+      <p>La salle est à l’étage et les tapis sont devant les baies vitrées. Vous courez, Ouaga 2000 s’étend sous vos yeux.</p>
+    </div></div>
+  </section>
+
+  <section id="cours" class="scene">
+    <div class="fixe"><div class="texte">
+      <h2><span class="ligne"><span>Le groupe</span></span> <span class="ligne"><span>vous porte.</span></span></h2>
+      <p>Aérobic, abdos-fessiers : les cours collectifs se font en musique et en groupe. Le planning de la semaine se demande au téléphone.</p>
+      <div class="actions"><a class="btn" href="tel:+22677323232">Demander le planning</a></div>
+    </div></div>
+  </section>
+
+  <section id="barre" class="scene">
+    <div class="fixe"><div class="texte">
+      <h2><span class="ligne"><span>Et vous,</span></span> <span class="ligne"><span>hier ?</span></span></h2>
+      <p data-memoire>Chargez la barre et soulevez. Revenez demain : elle se souviendra de votre charge.</p>
+      <div class="charge" role="group" aria-label="Charger la barre">
+        <output class="total" aria-live="polite"><b data-kg>60</b> kg</output>
+        <div class="disques">
+          <button type="button" class="d10" data-disque="10"><b>+20</b><span>2 × 10 kg</span></button>
+          <button type="button" class="d20" data-disque="20"><b>+40</b><span>2 × 20 kg</span></button>
+          <button type="button" class="d25" data-disque="25"><b>+50</b><span>2 × 25 kg</span></button>
+        </div>
+        <div class="actions"><button type="button" class="btn plein" data-soulever>Soulever</button><button type="button" class="btn" data-vider>Vider la barre</button></div>
+      </div>
+    </div></div>
+  </section>
+
+  <section id="horaires" class="scene">
+    <div class="fixe"><div class="texte">
+      <h2><span class="ligne"><span>5&nbsp;h du matin,</span></span> <span class="ligne"><span>on ouvre.</span></span></h2>
+      <p class="etat" data-etat></p>
+      <table class="heures"><caption>Horaires d’ouverture</caption><tbody data-heures></tbody></table>
+    </div></div>
+  </section>
+
+  <section id="maison" class="maison">
+    <div class="cadre">
+      <div class="intro">
+        <h2>Un champion du monde est passé par là.</h2>
+        <p>Novembre 2024 : Zan Bady, dit Caterpillar, passe à la salle avec ses médailles. Gautier Gym Fit avait mis les petits plats dans les grands.</p>
+        <a class="btn" href="https://www.facebook.com/people/GAUTIER-GYM-FIT/100063953295344/?sk=reels_tab" target="_blank" rel="noopener noreferrer">Voir les vidéos sur Facebook</a>
+      </div>
+      <figure class="ph grande" data-relief><img src="img/champion-medailles.jpg" width="590" height="431" loading="lazy" alt="Le champion en maillot blanc et rouge montre ses médailles, à côté d’un homme en chemise rayée, dans la salle"></figure>
+      <figure class="ph petite" data-relief><img src="img/champion-accueil.jpg" width="590" height="512" loading="lazy" alt="Le champion, médailles au cou, salue un membre de la salle en riant"></figure>
+      <blockquote>
+        <p>« La meilleure salle de gym et d’aérobic de la capitale. »</p>
+        <footer>Da Brice Kevin, avis Google</footer>
+      </blockquote>
+      <dl class="chiffres">
+        <div><dt>sur 5, d’après 126 avis Google</dt><dd data-compte="4.3">4,3</dd></div>
+        <div><dt>abonnés sur Facebook</dt><dd data-compte="5600">5 600</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="acces" class="scene">
+    <div class="fixe"><div class="texte">
+      <h2><span class="ligne"><span>On se voit</span></span> <span class="ligne"><span>là-haut.</span></span></h2>
+      <address>
+        <span>Avenue Ousmane Sembène, Ouaga 2000<br>Ouagadougou, Burkina Faso</span>
+        <a class="tel" href="tel:+22677323232">77 32 32 32</a>
+      </address>
+      <div class="actions"><a class="btn plein" href="tel:+22677323232">Appeler la salle</a><a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=12.3075746,-1.4938013" target="_blank" rel="noopener noreferrer">Ouvrir l’itinéraire</a></div>
+    </div></div>
+  </section>
+</main>
+
+<footer class="pied">
+  <div class="cadre">
+    <a class="marque" href="#accueil" aria-label="Gautier Gym Fit, retour en haut"><span class="r">Gautier</span> <span class="b">Gym Fit</span></a>
+    <nav aria-label="La salle"><h3>La salle</h3><a href="#musculation">Musculation</a><a href="#cardio">Cardio</a><a href="#cours">Cours collectifs</a></nav>
+    <nav aria-label="Pratique"><h3>Pratique</h3><a href="#horaires">Horaires</a><a href="#acces">Accès</a><a href="tel:+22677323232">77 32 32 32</a></nav>
+    <nav aria-label="Nous suivre"><h3>Nous suivre</h3><a href="https://www.facebook.com/people/GAUTIER-GYM-FIT/100063953295344/" target="_blank" rel="noopener noreferrer">Facebook</a><a href="https://www.tiktok.com/@gautiergymfit" target="_blank" rel="noopener noreferrer">TikTok</a></nav>
+    <p class="legal">© 2026 Gautier Gym Fit, Ouagadougou</p>
+  </div>
+</footer>
+<a class="flottant btn plein" href="tel:+22677323232">Appeler</a>
+</body>
+</html>

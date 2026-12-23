@@ -1,0 +1,42 @@
+# À copier sous le nom .gitignore à la racine du dépôt, avant le premier commit.
+
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.*
+credentials*.json
+service-account*.json
+
+# Dépendances et constructions
+node_modules/
+vendor/
+
+# Sauvegardes, journaux, bases locales
+*.log
+*.bak
+*.old
+*.orig
+*.swp
+*.sql
+*.sqlite
+*.sqlite3
+*.db
+*.zip
+
+# Système et éditeurs
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Local
+/site/
+/.claude/
+/photos-source/champ1.jpg
+/photos-source/champ4.jpg
