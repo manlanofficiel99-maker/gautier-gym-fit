@@ -1,4 +1,4 @@
-import { build } from 'esbuild'; import sharp from 'sharp'; import { cp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto'; import { build } from 'esbuild'; import sharp from 'sharp'; import { cp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 /* Adresse définitive, une fois connue : SITE=https://exemple.com/ node build.mjs */
 const SITE = process.env.SITE ? process.env.SITE.replace(/\/*$/, '/') : '';
 const RACINE = SITE ? new URL(SITE).pathname : '/';
@@ -19,3 +19,7 @@ await Promise.all([
   ph('facade', 'facade'), ph('champ3', 'champion-medailles'), ph('champ2', 'champion-accueil'),
   writeFile(`${D}/img/icone.svg`, ICONE), sharp(Buffer.from(ICONE), { density: 300 }).resize(180).png().toFile(`${D}/img/icone-180.png`),
 ]);
+// empreinte dans l'adresse : après une mise à jour, le navigateur ne mélange jamais anciens et nouveaux fichiers
+const empreinte = async (f) => createHash('sha256').update(await readFile(`${D}/${f}`)).digest('hex').slice(0, 10);
+const [vs, vm] = await Promise.all([empreinte('style.css'), empreinte('main.js')]);
+for (const p of ['index.html', '404.html']) await writeFile(`${D}/${p}`, (await readFile(`${D}/${p}`, 'utf8')).replace('style.css"', `style.css?v=${vs}"`).replace('main.js"', `main.js?v=${vm}"`));
