@@ -1,4 +1,5 @@
 import { creerScene } from './scene.js';
+import { creerSon } from './son.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const racine = document.documentElement, reduit = matchMedia('(prefers-reduced-motion:reduce)').matches;
 if (!reduit) racine.classList.add('anime');
@@ -33,7 +34,8 @@ etroit.addEventListener('change', () => ouvrir(false));
 const voit = new IntersectionObserver((l) => l.forEach((e) => e.target.classList.toggle('vu', e.isIntersecting)), { rootMargin: '-28% 0px -28% 0px' });
 $$('.fixe').forEach((e) => voit.observe(e));
 const sections = $$('main > section'), tete = $('.tete'), flot = $('.flottant'), reliefs = $$('[data-relief]');
-let prevu = false;
+let prevu = false, son = null, scene = null;
+const scenes = $$('.scene'); scenes.forEach((s) => { s.lignes = $$('.ligne', s); });
 function auDefilement() {
   prevu = false; const m = innerHeight / 2; let ici = 'accueil';
   for (const s of sections) if (s.getBoundingClientRect().top <= m) ici = s.id;
@@ -41,6 +43,8 @@ function auDefilement() {
   $$('#menu a[href^="#"]').forEach((a) => (a.hash === '#' + ici ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
   tete.classList.toggle('pose', scrollY > innerHeight * .9);
   flot.classList.toggle('vu', ['musculation', 'cardio', 'maison'].includes(ici) && !pied);
+  if (!reduit) for (const s of scenes) { const r = s.getBoundingClientRect(), k = Math.max(0, Math.min(1, (innerHeight - r.bottom) / innerHeight)); if (k !== s.k) { s.k = k; s.lignes.forEach((l, i) => { l.style.transform = k ? `translate3d(${(i % 2 ? 1 : -1) * k * 38}vw,0,0) skewX(${(i % 2 ? -1 : 1) * k * 16}deg)` : ''; }); } }
+  son?.ambiance(scene?.dedans() ?? 0);
   if (!reduit) reliefs.forEach((f, i) => { const r = f.parentElement.getBoundingClientRect(), y = r.top + f.offsetTop - f.parentElement.offsetTop + f.offsetHeight / 2, k = Math.max(-1, Math.min(1, (y - m) / innerHeight)); f.style.transform = `rotateX(${k * 24}deg) rotateY(${(i ? 1 : -1) * (6 + k * 8)}deg) translate3d(0,${k * 34}px,${-Math.abs(k) * 130}px)`; });
 }
 addEventListener('scroll', () => { if (!prevu) { prevu = true; requestAnimationFrame(auDefilement); } }, { passive: true });
@@ -56,7 +60,7 @@ if (!reduit) {
 }
 
 /* ---------- la barre : elle retient la charge d'un jour sur l'autre, sur cet appareil seulement ---------- */
-let scene = null, liste = [20], occupe = false;
+let liste = [20], occupe = false;
 const CLE = 'ggf-barre', jour = () => new Date().toISOString().slice(0, 10), MAX = 6;
 const lire = () => { try { const v = JSON.parse(localStorage.getItem(CLE)); return v && Number.isFinite(v.kg) && /^\d{4}-\d\d-\d\d$/.test(v.jour) ? v : null; } catch { return null; } };
 const ecrire = (v) => { try { localStorage.setItem(CLE, JSON.stringify(v)); } catch { /* navigation privée */ } };
@@ -72,11 +76,24 @@ $('[data-soulever]').addEventListener('click', async () => {
   dire(hier ? (kg > hier ? `${kg} kg, contre ${hier} la dernière fois. Plus fort qu’hier.` : `${kg} kg. Il en faut plus de ${hier} pour battre votre dernière visite.`) : `${kg} kg soulevés. Revenez demain pour faire mieux.`);
 });
 
+/* ---------- son : coupé par défaut ---------- */
+const bSon = $('.son');
+if (!(window.AudioContext || window.webkitAudioContext)) bSon.hidden = true;
+bSon.addEventListener('click', async () => { son ??= creerSon(); const o = await son.basculer(); bSon.setAttribute('aria-pressed', o); bSon.setAttribute('aria-label', o ? 'Couper le son' : 'Activer le son'); son.ambiance(scene?.dedans() ?? 0); });
+setInterval(() => { if (son?.actif) son.ambiance(scene?.dedans() ?? 0); }, 250);
+document.addEventListener('visibilitychange', () => son?.pause(document.hidden));
+
+/* ---------- photos dévoilées ---------- */
+const dev = new IntersectionObserver((l) => l.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('devoile'); dev.unobserve(e.target); } }), { threshold: .25 });
+$$('[data-devoile]').forEach((e) => dev.observe(e));
+
 /* ---------- 3D ---------- */
+let court = false; try { court = !!sessionStorage.getItem('ggf-vu'); sessionStorage.setItem('ggf-vu', '1'); } catch { /* navigation privée */ }
 (async () => {
   try {
     await Promise.all(['700 80px "Oleo Script Swash Caps"', '900 80px "Sofia Sans Extra Condensed Variable"'].map((f) => document.fonts.load(f, 'Gautier')));
-    scene = creerScene($('#scene'), { reduit });
+    scene = creerScene($('#scene'), { reduit, court });
+    scene.brancher(() => son?.temps() ?? null, (f) => son?.choc(f));
     maj(); racine.classList.add('pret'); addEventListener('load', () => scene.mesurer());
     // la 3D se repose quand la section photo couvre tout l'écran
     new IntersectionObserver(([e]) => { const r = e.boundingClientRect; scene.pause(e.isIntersecting && r.top <= 0 && r.bottom >= innerHeight); }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }).observe($('#maison'));

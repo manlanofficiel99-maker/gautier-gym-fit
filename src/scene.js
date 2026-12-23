@@ -13,10 +13,12 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { creerAthletes } from './athletes.js';
+import { BPM } from './son.js';
 
 const ROUGE = 0xff2338, BLEU = 0x4a3bff;
 const SOL = 4.2, PLAFOND = 7.6;          // la salle est à l'étage, comme en vrai
-const BPM = 126;
 
 /* hasard reproductible : la scène est identique à chaque visite */
 let graine = 7;
@@ -84,7 +86,7 @@ function courbe(xs, ys) {
   };
 }
 
-export function creerScene(canvas, { reduit = false } = {}) {
+export function creerScene(canvas, { reduit = false, court = false } = {}) {
   const mobile = Math.min(innerWidth, innerHeight) < 600 || matchMedia('(pointer:coarse)').matches;
   const renderer = new WebGLRenderer({ canvas, antialias: mobile, powerPreference: 'high-performance' });
   renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
@@ -200,7 +202,13 @@ export function creerScene(canvas, { reduit = false } = {}) {
   };
   const neonG = mot('Gautier', -4.7, 6.8, ROUGE), neonF = mot('Gym Fit', 1.55, 7, BLEU);
   const allume = (t, d) => { t -= d; if (t < 0) return 0; if (t < 1.1) return Math.sin(t * 61) * Math.sin(t * 23) > .1 ? .85 : .08; return 1 - (Math.sin(t * .9 + d) > .996 ? .45 : 0) - .03 * Math.sin(t * 40); };
-  const ignite = (t) => { const a = reduit ? 1 : allume(t, .35), b = reduit ? 1 : allume(t, 1.05); neonG(a); neonF(b); lRouge.intensity = 26 * a; lBleu.intensity = 44 * b; };
+  const VOL = reduit ? 0 : court ? 2.2 : 4.6;   // durée de l'arrivée en drone, abrégée aux visites suivantes
+  const av = [0, 0], NE = 160, et = { p: new Float32Array(NE * 3).fill(-99), c: new Float32Array(NE * 3), v: Array.from({ length: NE }, () => [0, 0, 0, 0]), n: 0 };
+  const gE = new BufferGeometry(); gE.setAttribute('position', new BufferAttribute(et.p, 3)); gE.setAttribute('color', new BufferAttribute(et.c, 3));
+  const mE = new Points(gE, new PointsMaterial({ map: texHalo, size: .2, vertexColors: true, transparent: true, depthWrite: false, blending: AdditiveBlending })); mE.frustumCulled = false; scene.add(mE);
+  function etincelles(x, bleu) { if (reduit) return; for (let k = 0; k < 26; k++) { const i = et.n++ % NE, a = Math.random() * Math.PI, f = 1 + Math.random() * 3.4; et.p.set([x + (Math.random() - .5) * 5.4, 8.1 + Math.random() * .7, .6], i * 3); et.v[i] = [Math.cos(a) * f, Math.sin(a) * f * .8, .6 + Math.random() * 2.6, 1]; } et.bleu = bleu; }
+  anim.push((t, dt) => { for (let i = 0; i < NE; i++) { const v = et.v[i]; if (v[3] <= 0) continue; v[3] -= dt * .72; v[1] -= 9 * dt; for (let k = 0; k < 3; k++) et.p[i * 3 + k] += v[k] * dt; if (et.p[i * 3 + 1] < .05) { et.p[i * 3 + 1] = .05; v[1] *= -.38; } const l = Math.max(0, v[3]) * 3; et.c.set([l, l * (.45 + .4 * v[3]), l * .2], i * 3); if (v[3] <= 0) et.p[i * 3 + 1] = -99; } gE.attributes.position.needsUpdate = gE.attributes.color.needsUpdate = true; });
+  const ignite = (t) => { const a = reduit ? 1 : allume(t, VOL - 1.5), b = reduit ? 1 : allume(t, VOL - .8); neonG(a); neonF(b); if (a > .5 && av[0] <= .5) etincelles(-4.7, 0); if (b > .5 && av[1] <= .5) etincelles(1.55, 1); av[0] = a; av[1] = b; lRouge.intensity = 26 * a; lBleu.intensity = 44 * b; };
   anim.push(ignite);
 
   /* ---------- la rue et la ville ---------- */
@@ -344,6 +352,7 @@ export function creerScene(canvas, { reduit = false } = {}) {
   if (!reduit) anim.push((t, dt) => { texBande.offset.y = (texBande.offset.y - dt * 1.9) % 1; });
 
   /* ---------- cours collectifs : le sol bat la mesure ---------- */
+  let horloge = null; const temps = (t) => horloge?.() ?? t * BPM / 60;
   const cx = -10.4, cz = -16.6, uB = { uT: { value: 0 }, uBeat: { value: 0 } };
   const piste = new Mesh(new CircleGeometry(4.7, 72), new ShaderMaterial({
     transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: uB,
@@ -367,7 +376,7 @@ export function creerScene(canvas, { reduit = false } = {}) {
   const poseEgal = (t) => { for (let i = 0; i < NB; i++) { const v = .35 + .65 * Math.abs(Math.sin(t * 3.1 + i * .55) * Math.sin(t * 1.7 + i * .21)) * (.55 + .45 * uB.uBeat.value); o3.position.set(-16.4 + i * .36, 5.9, -25.62); o3.rotation.set(0, 0, 0); o3.scale.set(1, v * 2.5, 1); o3.updateMatrix(); egal.setMatrixAt(i, o3.matrix); } egal.instanceMatrix.needsUpdate = true; };
   poseEgal(2.2);
   if (!reduit) anim.push((t) => {
-    const b = t * BPM / 60, f = b % 1; uB.uT.value = b * .5 % 1; uB.uBeat.value = Math.exp(-f * 4); lCours.intensity = 15 + 26 * uB.uBeat.value; poseEgal(t);
+    const b = temps(t), f = b % 1; uB.uT.value = b * .5 % 1; uB.uBeat.value = Math.exp(-f * 4); lCours.intensity = 15 + 26 * uB.uBeat.value; poseEgal(t);
     for (const { b: m, r, o, i } of ballons) { const u = (b * .5 + i / 3) % 1, h = 4 * u * (1 - u), e = Math.exp(-Math.min(u, 1 - u) * 26) * .2; m.position.y = Y(r * (1 - e) + h * 1.15); m.scale.set(1 + e * .6, 1 - e, 1 + e * .6); o.scale.setScalar(1 - h * .45); }
   });
 
@@ -382,7 +391,7 @@ export function creerScene(canvas, { reduit = false } = {}) {
   const gB = mergeGeometries([new CylinderGeometry(.015, .015, 1.32, 14, 24).rotateZ(Math.PI / 2), ...[-1, 1].flatMap((s) => [new CylinderGeometry(.026, .026, .44, 18, 6).rotateZ(Math.PI / 2).translate(s * .89, 0, 0), new CylinderGeometry(.04, .04, .03, 18).rotateZ(Math.PI / 2).translate(s * .665, 0, 0)])]);
   const repos = gB.attributes.position.array.slice(); barre.add(new Mesh(gB, acier));
   const oBarre = ombre(BX, BZ, 2.8, 1.5, .068); oBarre.rotation.z = -.42;
-  let pose = [], pli = 0, leve = null, secousse = 0;
+  const HT = .56; let pose = [], pli = 0, leve = null, secousse = 0, joie = 0, hBarre = 0, prise = 0, auChoc = null;
   const plier = (k) => { const p = gB.attributes.position; for (let i = 0; i < p.count; i++) { const x = repos[i * 3]; p.array[i * 3 + 1] = repos[i * 3 + 1] - k * x * x; } p.needsUpdate = true; for (const d of pose) { d.g.position.y = -k * d.x * d.x; d.g.rotation.z = -2 * k * d.x; } };
   const NC = 150, cr = { p: new Float32Array(NC * 3), v: [], vie: 0 }; const gC = new BufferGeometry(); gC.setAttribute('position', new BufferAttribute(cr.p, 3));
   const mC = new PointsMaterial({ map: texHalo, size: .16, color: 0xffeedd, transparent: true, opacity: 0, depthWrite: false }); const craie = new Points(gC, mC); craie.frustumCulled = false; scene.add(craie);
@@ -394,19 +403,36 @@ export function creerScene(canvas, { reduit = false } = {}) {
   }
   function soulever(total) {
     if (leve) return Promise.resolve(false);
-    return new Promise((fin) => { leve = { t: 0, total, monte: .55 + total / 260, fin, tombe: false }; if (reduit) { leve = null; fin(true); } });
+    return new Promise((fin) => { leve = { t: -1, total, monte: .55 + total / 260, fin, tombe: false }; if (reduit) { leve = null; fin(true); } });
   }
   anim.push((t, dt) => {
     for (const d of pose) if (d.neuf) { d.g.position.x += (d.x - d.g.position.x) * Math.min(1, dt * 13); if (Math.abs(d.x - d.g.position.x) < .002) { d.g.position.x = d.x; d.neuf = false; } }
     if (leve) {
       const L = leve; L.t += dt; const f = Math.min(1, L.total / 240); let y = 0, k = 0;
-      if (L.t < L.monte) { const u = L.t / L.monte; y = .78 * u * u * (3 - 2 * u); k = .1 * f * Math.min(1, u * 4); y += Math.sin(t * 46) * .005 * f; }
-      else if (L.t < L.monte + .75) { y = .78 + Math.sin(t * 38) * .004 * f; k = .085 * f; }
-      else { const u = L.t - L.monte - .75, h = .78 - 4.9 * u * u * 1.35; if (h > 0) y = h; else { if (!L.tombe) { L.tombe = true; secousse = .4 + f; nuage(.6 + f * .7); L.fin(true); } const v = L.t - L.monte - .75 - Math.sqrt(.78 / 6.6); y = Math.abs(Math.sin(v * 13)) * .09 * Math.exp(-v * 7); k = -.05 * f * Math.exp(-v * 6) * Math.sin(v * 30); if (v > .9) { leve = null; y = 0; k = 0; } } }
-      barre.position.y = Y(.285 + y); pli = k; plier(k); oBarre.scale.setScalar(1 + y * .35);
+      if (L.t < 0) { /* il se place */ } else if (L.t < L.monte) { const u = L.t / L.monte; y = HT * u * u * (3 - 2 * u); k = .1 * f * Math.min(1, u * 4); y += Math.sin(t * 46) * .005 * f; }
+      else if (L.t < L.monte + .75) { y = HT + Math.sin(t * 38) * .004 * f; k = .085 * f; }
+      else { const u = L.t - L.monte - .75, h = HT - 4.9 * u * u * 1.35; if (h > 0) y = h; else { if (!L.tombe) { L.tombe = true; secousse = .4 + f; nuage(.6 + f * .7); auChoc?.(.5 + f); joie = 2.6; L.fin(true); } const v = L.t - L.monte - .75 - Math.sqrt(HT / 6.6); y = Math.abs(Math.sin(v * 13)) * .09 * Math.exp(-v * 7); k = -.05 * f * Math.exp(-v * 6) * Math.sin(v * 30); if (v > .9) { leve = null; y = 0; k = 0; } } }
+      hBarre = y; barre.position.y = Y(.285 + y); pli = k; plier(k); oBarre.scale.setScalar(1 + y * .35);
     }
     if (cr.vie > 0) { cr.vie -= dt * .75; for (let i = 0; i < NC; i++) { const v = cr.v[i]; for (let a = 0; a < 3; a++) { cr.p[i * 3 + a] += v[a] * dt; v[a] *= 1 - 2.2 * dt; } } gC.attributes.position.needsUpdate = true; mC.opacity = Math.max(0, cr.vie) * .5; }
     secousse *= Math.exp(-dt * 6);
+  });
+
+  /* ---------- les athlètes ---------- */
+  const eq = creerAthletes(scene, { mobile });
+  const coureurs = (mobile ? [1, 3, 4] : [0, 1, 3, 4]).map((i, k) => { const a = eq.athlete({ taille: [1, .96, 1.03, .98][k] }); a.racine.position.set(-16 + i * 1.95, Y(.186), -2.78); return { a, v: 8.6 + k * .45, d: k * 1.9 }; });
+  const groupe = (mobile ? [0, 2, 4, 6, 8] : [0, 1, 2, 4, 5, 6, 8]).map((i, k) => { const a = eq.athlete({ taille: .92 + (k % 3) * .05 }), q = i / 9 * Math.PI * 2 + .2; a.racine.position.set(cx + Math.cos(q) * 2.75, Y(.05), cz + Math.sin(q) * 2.75); a.racine.rotation.y = Math.atan2(-Math.cos(q), -Math.sin(q)); return { a, d: 0 }; });
+  const meneur = eq.athlete({ taille: 1.04, force: 1.3 }); meneur.racine.position.set(cx, Y(.02), cz); meneur.racine.rotation.y = .72; groupe.push({ a: meneur, d: 0 });
+  const curl = eq.athlete({ taille: 1.02 }); curl.racine.position.set(4.95, Y(0), -8.05); curl.racine.rotation.y = -.78; ombre(4.95, -8.05, 1.5, 1.5);
+  const mains = [0, 1].map(() => { const h = new Group(); h.add(new Mesh(hg, acier), new Mesh(ht, caout)); h.rotation.y = Math.PI / 2; curl.racine.add(h); return h; });
+  const fort = eq.athlete({ taille: 1, force: 1.2 }); fort.racine.position.set(BX, Y(.06), BZ); fort.racine.rotation.y = -.42;
+  anim.push((t, dt) => {
+    eq.regler(t, H * dpr, camera.fov); const z = camera.position.z, b = temps(t);
+    for (const { a, v, d } of coureurs) a.poses.course((reduit ? 1.1 : t * v) + d);
+    for (const { a, d } of groupe) { a.racine.visible = z < 12; if (a.racine.visible) a.poses.danse(reduit ? .6 : b - d); }
+    curl.poses.flexion(reduit ? .8 : t * 2.1); mains.forEach((m, i) => m.position.copy(curl.J.ma[i]).lerp(curl.J.bo[i], .55));
+    fort.racine.visible = z < 12; const vise = leve && !leve.tombe ? 1 : 0; prise += (vise - prise) * Math.min(1, dt * (vise ? 6.5 : 7)); joie = Math.max(0, joie - dt);
+    fort.poses.souleve(prise, leve && !leve.tombe ? hBarre : 0, HT, Math.min(1, joie * 2.2, (2.6 - joie) * 3.2) * (1 - prise), t);
   });
 
   /* ---------- parcours de la caméra ----------
@@ -426,8 +452,8 @@ export function creerScene(canvas, { reduit = false } = {}) {
     ['cours', 0, [-4.4, 6.75, -10.4], [-10.2, 4.75, -17], 48, 0, .15, 1],
     ['cours', 1, [-5.8, 6.4, -10], [-10.6, 4.85, -17.2], 48, 0, .15, 1],
     ['cours', 1.5, [1.6, 6, -12.2], [2.6, 5.2, -19], 48, 0, .13, .8],
-    ['barre', 0, [8.5, 5.35, -15.9], [7.4, 4.98, -19.4], 42, 0, .19, 1],
-    ['barre', 1, [8.1, 5.25, -15.6], [7.4, 4.98, -19.4], 42, 0, .19, 1],
+    ['barre', 0, [8.6, 5.3, -15.3], [7.3, 5.12, -19.4], 42, 0, .19, 1],
+    ['barre', 1, [8.1, 5.15, -15], [7.3, 5.12, -19.4], 42, 0, .19, 1],
     ['barre', 1.3, [4.6, 6, -7], [4.6, 5.9, -19], 46, .15, .08, .5],
     ['barre', 1.62, [4.2, 6.1, 3], [3.6, 6.1, -12], 46, .7, 0, .2],
     ['horaires', 0, [-3, 8.4, 25], [-1, 7.6, 0], 42, 1, .15, .5],
@@ -447,7 +473,7 @@ export function creerScene(canvas, { reduit = false } = {}) {
       const dehors = p[2] > 10;
       const f = dehors ? fov : portrait ? (id === 'barre' && u <= 1 ? 74 : Math.min(66, fov + 16)) : fov;
       xs.push(xs.length && x <= xs[xs.length - 1] ? xs[xs.length - 1] + 1 : x);
-      [p[0], dehors ? p[1] + (recul - 1) * 1.2 : p[1], dehors ? p[2] * Math.min(recul, 2.6) : p[2], ...c, f, ab, portrait ? 0 : sx, portrait ? (id === 'accueil' && u < 1 ? .13 : sy * .2) : 0].forEach((v, i) => cols[i].push(v));
+      [p[0], dehors ? p[1] + (recul - 1) * 1.2 : p[1], dehors ? p[2] * Math.min(recul, 2.6) : p[2], ...c, f, ab, portrait ? 0 : sx, portrait ? (id === 'accueil' && u < 1 ? (asp > .75 ? .2 : .13) : sy * .2) : 0].forEach((v, i) => cols[i].push(v));
     }
     traj = cols.map((ys) => courbe(xs, ys));
     renderer.setPixelRatio(dpr); renderer.setSize(L, H, false); camera.aspect = asp;
@@ -457,23 +483,26 @@ export function creerScene(canvas, { reduit = false } = {}) {
 
   /* ---------- rendu ---------- */
   let dpr = Math.min(devicePixelRatio || 1, mobile ? 1.5 : 1.75), composer = null;
+  const vitesse = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uV: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uV; varying vec2 vUv;
+      void main(){ vec2 d=vUv-.5; float k=dot(d,d)*uV; vec3 s=vec3(0.); for(int i=0;i<7;i++){ float f=float(i)/6.; vec2 o=d*k*f; s+=vec3(texture2D(tDiffuse,vUv-o*1.25).r,texture2D(tDiffuse,vUv-o).g,texture2D(tDiffuse,vUv-o*.72).b); } gl_FragColor=vec4(s/7.*(1.-dot(d,d)*.42),1.); }` });
   if (!mobile) {
     composer = new EffectComposer(renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
-    composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new Vector2(256, 256), .17, .45, 1)); composer.addPass(new OutputPass());
+    composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new Vector2(256, 256), .17, .45, 1)); composer.addPass(vitesse); composer.addPass(new OutputPass());
   }
   const sou = { x: 0, y: 0, cx: 0, cy: 0 };
   if (!mobile && !reduit) addEventListener('pointermove', (e) => { sou.x = e.clientX / L - .5; sou.y = e.clientY / H - .5; }, { passive: true });
-  let y0 = scrollY, t = 0, dernier = 0, boucle = 0, masque = false, lent = 0, vus = 0;
+  let y0 = scrollY, t = 0, dernier = 0, boucle = 0, masque = false, lent = 0, vus = 0, allure = 0;
   const cible = new Vector3(), froid = new Color(0x8a93b8), chaud = new Color(0xffc9a8);
   function image(dt) {
     t += dt; let v = scrollY;
     if (reduit) v = arrets.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
-    y0 = reduit ? v : y0 + (v - y0) * (1 - Math.exp(-dt * 7));
+    const yA = y0; y0 = reduit ? v : y0 + (v - y0) * (1 - Math.exp(-dt * 7)); allure += (Math.min(1, Math.abs(y0 - yA) / Math.max(dt, .004) / H / 2.2) - allure) * Math.min(1, dt * 9); vitesse.uniforms.uV.value = reduit ? 0 : allure * .85;
     const k = traj.map((f) => f(y0));
     sou.cx += (sou.x - sou.cx) * Math.min(1, dt * 4); sou.cy += (sou.y - sou.cy) * Math.min(1, dt * 4);
-    const intro = reduit ? 0 : Math.pow(1 - borne(t / 3.2), 3) * borne(1 - y0 / H);
-    camera.position.set(k[0] + sou.cx * .5, k[1] - sou.cy * .3 + intro * 5, k[2] + intro * 11);
-    cible.set(k[3], k[4] + intro * 1.5, k[5]); camera.lookAt(cible);
+    const vol = reduit ? 0 : Math.pow(1 - borne(t / VOL), 3) * borne(1 - y0 / H * 1.6), gd = court ? .45 : 1;
+    camera.position.set(k[0] + sou.cx * .5, k[1] - sou.cy * .3 + vol * 34 * gd, k[2] + vol * 74 * gd); camera.position.x -= Math.sin(vol * 1.5) * 46 * gd;
+    cible.set(k[3], k[4] + vol * 3, k[5]); camera.lookAt(cible); camera.rotation.z += Math.sin(vol * Math.PI) * .16 * gd;
     if (secousse > .01) { camera.position.y += Math.sin(t * 70) * .022 * secousse; camera.rotation.z += Math.sin(t * 57) * .006 * secousse; }
     camera.fov = k[6]; camera.setViewOffset(L, H, -k[8] * L, k[9] * H, L, H);
     const a = borne(k[7]); uCiel.uAube.value = a; scene.fog.color.copy(nuit).lerp(aube, a * .8); scene.fog.density = .0085 - .003 * a;
@@ -495,5 +524,5 @@ export function creerScene(canvas, { reduit = false } = {}) {
   let att; addEventListener('resize', () => { clearTimeout(att); att = setTimeout(mesurer, 120); });
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); pause(true); document.documentElement.classList.add('sans-3d'); });
   mesurer(); image(.001);
-  return { charger, soulever, mesurer, pause, image, info: () => ({ dessins: renderer.info.render.calls, triangles: renderer.info.render.triangles, ms: lent, dpr, halo: !!composer }) };
+  return { charger, soulever, mesurer, VOL, brancher: (h, choc) => { horloge = h; auChoc = choc; }, dedans: () => borne((3 - camera.position.z) / 8) * (camera.position.z > -12 ? .8 : 1), pause, image, info: () => ({ dessins: renderer.info.render.calls, triangles: renderer.info.render.triangles, ms: lent, dpr, halo: !!composer }) };
 }
